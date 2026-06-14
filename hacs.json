@@ -1,0 +1,6 @@
+{
+  "name": "TV Calendar Switcher",
+  "render_readme": true,
+  "filename": "tv-calendar-switcher.js",
+  "homeassistant": "2026.6.0"
+}

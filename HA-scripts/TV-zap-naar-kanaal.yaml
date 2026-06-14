@@ -1,0 +1,190 @@
+alias: TV - Zap naar kanaal
+description: ""
+icon: mdi:arrow-up-down
+mode: restart
+fields:
+  kanaal:
+    name: Kanaal
+    required: true
+    selector:
+      text: null
+  announce:
+    name: Aankondigen
+    required: false
+    default: true
+    selector:
+      boolean: null
+  expected_program:
+    name: Verwacht programma
+    required: false
+    default: ""
+    selector:
+      text: null
+sequence:
+  - variables:
+      remote_id: remote.achtertuin
+      do_announce: "{{ announce | default(true, true) | bool }}"
+      expected_program_text: "{{ expected_program | default('') | string | trim }}"
+      tv_channels: "{{ state_attr('sensor.tv_channel_database', 'channels') | default({}) }}"
+      kanaal_normalized: |
+        {{ kanaal | string | upper | regex_replace('[^A-Z0-9]', '') }}
+      channel_info: >
+        {% set ns = namespace(found={}) %} {% for key, item in
+        tv_channels.items() %}
+          {% set keys = namespace(values=[key | string | upper | regex_replace('[^A-Z0-9]', '')]) %}
+          {% for alias in item.aliases | default([]) %}
+            {% set keys.values = keys.values + [
+              alias | string | upper | regex_replace('[^A-Z0-9]', '')
+            ] %}
+          {% endfor %}
+          {% if kanaal_normalized in keys.values and not ns.found %}
+            {% set ns.found = dict(item, key=key) %}
+          {% endif %}
+        {% endfor %} {{ ns.found }}
+      digits: "{{ channel_info.get('zap', '') | string }}"
+      epg_entity: "{{ channel_info.get('epg', '') | string }}"
+      gekozen_kanaal: "{{ channel_info.get('key', kanaal_normalized) | string | upper }}"
+      nieuwe_hfkanaal: |
+        {{ channel_info.get('aliases', [gekozen_kanaal])[0] }}
+      keycodes: |
+        {{ digits
+           | string
+           | list
+           | map('regex_replace', '^(.+)$', 'KEYCODE_\\1')
+           | list }}
+      epg_programma: >
+        {% set lookup_ts = as_timestamp(now() + timedelta(minutes=5)) %} {% set
+        ns = namespace(title='') %} {% set today = state_attr(epg_entity,
+        'today') if epg_entity else none %} {% set tomorrow =
+        state_attr(epg_entity, 'tomorrow') if epg_entity else none %}
+
+        {% for day, offset in [(today, 0), (tomorrow, 1)] %}
+          {% if day is mapping %}
+            {% for p in day.values() %}
+              {% set start_s = p.start | default('') %}
+              {% set end_s = p.end | default('') %}
+              {% if start_s and end_s and not ns.title %}
+                {% set start_ts = as_timestamp(today_at(start_s)) + (offset * 86400) %}
+                {% set end_ts = as_timestamp(today_at(end_s)) + (offset * 86400) %}
+                {% if end_ts <= start_ts %}
+                  {% set end_ts = end_ts + 86400 %}
+                {% endif %}
+                {% if start_ts <= lookup_ts < end_ts %}
+                  {% set ns.title = p.title | default('') %}
+                {% endif %}
+              {% endif %}
+            {% endfor %}
+          {% endif %}
+        {% endfor %}
+
+        {{ ns.title }}
+      expected_normalized: |
+        {{ expected_program_text | upper | regex_replace('[^A-Z0-9]', '') }}
+      epg_normalized: |
+        {{ epg_programma | upper | regex_replace('[^A-Z0-9]', '') }}
+      has_expected_program: "{{ expected_program_text | length > 0 }}"
+      program_mismatch: |
+        {{ has_expected_program
+           and epg_programma | length > 0
+           and expected_normalized != epg_normalized }}
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: "{{ digits | string | length > 0 }}"
+        sequence:
+          - repeat:
+              for_each: "{{ keycodes }}"
+              sequence:
+                - action: remote.send_command
+                  target:
+                    entity_id: "{{ remote_id }}"
+                  data:
+                    command: "{{ repeat.item }}"
+                - delay: "00:00:00.25"
+          - if:
+              - condition: template
+                value_template: |
+                  {{ gekozen_kanaal != states('input_text.hkanaal_key') }}
+            then:
+              - action: input_text.set_value
+                target:
+                  entity_id: input_text.vkanaal_key
+                data:
+                  value: "{{ states('input_text.hkanaal_key') }}"
+              - action: input_text.set_value
+                target:
+                  entity_id: input_text.vkanaal
+                data:
+                  value: "{{ states('input_text.hkanaal') }}"
+              - action: input_text.set_value
+                target:
+                  entity_id: input_text.vfkanaal
+                data:
+                  value: "{{ states('input_text.hfkanaal') }}"
+            alias: Als kanaal <> vorig kanaal → vorig kanaal opslaan
+          - action: input_text.set_value
+            target:
+              entity_id: input_text.hkanaal_key
+            data:
+              value: "{{ gekozen_kanaal }}"
+          - action: input_text.set_value
+            target:
+              entity_id: input_text.hkanaal
+            data:
+              value: "{{ gekozen_kanaal }}"
+            note: Store current channel as previous channel before switching
+          - action: input_text.set_value
+            target:
+              entity_id: input_text.hfkanaal
+            data:
+              value: "{{ nieuwe_hfkanaal }}"
+          - choose:
+              - conditions:
+                  - condition: template
+                    value_template: "{{ program_mismatch }}"
+                sequence:
+                  - action: script.notruben
+                    note: >-
+                      Notify Ruben when the calendar program differs from the
+                      EPG result
+                    data:
+                      title: TV programma wijkt af
+                      message: >
+                        Agenda verwacht "{{ expected_program_text }}", maar EPG
+                        meldt "{{ epg_programma }}" op {{ nieuwe_hfkanaal }}.
+                      notification_id: TVKANAAL
+                alias: Als er een programma-mismatch is → Melden
+            default:
+              - action: script.melding
+                note: Create sidebar notification for successful TV channel switch
+                data:
+                  title: TV kanaal geschakeld
+                  message: >
+                    TV op {{ nieuwe_hfkanaal }}. Programma: {{ epg_programma if
+                    epg_programma else expected_program_text }}.
+                  notification_id: TVKANAAL
+                  action: create
+          - choose:
+              - conditions:
+                  - condition: template
+                    value_template: "{{ do_announce }}"
+                sequence:
+                  - action: script.aankondiging
+                    data:
+                      room_woonkamer: true
+                      room_keuken: false
+                      room_slaapkamer: false
+                      room_kantoor: false
+                      message: >
+                        TV op {{ nieuwe_hfkanaal }}. Programma: {{ epg_programma
+                        if epg_programma else expected_program_text }}.
+                      tijd: ""
+                      preannounce: true
+        alias: Als Kanaalnummer.lengte > 0
+    default:
+      - action: script.melding
+        data:
+          title: Onbekend TV-kanaal
+          message: "Geen kanaalnummer gevonden voor: {{ kanaal }}"
+          notification_id: ALERT
+          action: create

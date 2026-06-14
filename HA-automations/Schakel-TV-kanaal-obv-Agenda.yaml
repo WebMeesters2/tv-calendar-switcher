@@ -1,0 +1,96 @@
+alias: Schakel TV kanaal obv Agenda
+description: Schakelt TV kanaal aan/uit op basis van een agenda-item
+triggers:
+  - trigger: calendar
+    note: Start TV programme from calendar
+    entity_id: calendar.televisie
+    event: start
+    id: tv_start
+  - trigger: calendar
+    note: End TV programme from calendar
+    entity_id: calendar.televisie
+    event: end
+    id: tv_end
+  - trigger: state
+    note: TV becomes available again after unoccupied/sleep state clears
+    entity_id: binary_sensor.woonkamer_tv_enabled
+    to: "on"
+    id: tv_enabled
+conditions: []
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: tv_start
+          - condition: state
+            entity_id: binary_sensor.woonkamer_tv_enabled
+            state: "on"
+        sequence:
+          - variables:
+              parsed_summary: >
+                {% set parts = trigger.calendar_event.summary.split('|') %} {%
+                set kanaal = parts[0] | trim %} {% set programma = parts[1] |
+                trim if parts | length > 1 else '' %} {{ {'kanaal': kanaal,
+                'programma': programma} }}
+              kanaal: "{{ parsed_summary.kanaal }}"
+              programma: "{{ parsed_summary.programma }}"
+          - action: script.tvaan_2
+            data: {}
+          - action: script.tv_zap_naar_kanaal
+            data:
+              kanaal: "{{ kanaal }}"
+              announce: true
+              expected_program: "{{ programma }}"
+      - conditions:
+          - condition: trigger
+            id: tv_enabled
+        sequence:
+          - action: calendar.get_events
+            note: Find current or upcoming active TV calendar event
+            target:
+              entity_id: calendar.televisie
+            data:
+              start_date_time: "{{ now().isoformat() }}"
+              end_date_time: "{{ (now() + timedelta(hours=3)).isoformat() }}"
+            response_variable: tv_calendar
+          - variables:
+              active_event: >
+                {% set events = tv_calendar['calendar.televisie'].events |
+                default([]) %} {% set ns = namespace(found=none) %} {% for event
+                in events %}
+                  {% set start = as_datetime(event.start) %}
+                  {% set end = as_datetime(event.end) %}
+                  {% if start <= now() < end and ns.found is none %}
+                    {% set ns.found = event %}
+                  {% endif %}
+                {% endfor %} {{ ns.found }}
+              summary: |
+                {{ active_event.summary if active_event else 'BBC NL |' }}
+              parsed_summary: >
+                {% set parts = summary.split('|') %} {% set kanaal = parts[0] |
+                trim %} {% set programma = parts[1] | trim if parts | length > 1
+                else '' %} {{ {'kanaal': kanaal, 'programma': programma} }}
+              kanaal: "{{ parsed_summary.kanaal }}"
+              programma: "{{ parsed_summary.programma }}"
+          - action: script.tvaan_2
+            data: {}
+          - action: script.tv_zap_naar_kanaal
+            data:
+              kanaal: "{{ kanaal }}"
+              announce: true
+              expected_program: "{{ programma }}"
+      - conditions:
+          - condition: trigger
+            id: tv_end
+        sequence:
+          - delay: "00:00:05"
+          - condition: template
+            note: Only dismiss TV notification when no calendar item remains active
+            value_template: |
+              {{ not is_state('calendar.televisie', 'on') }}
+          - action: script.melding
+            data:
+              action: dismiss
+              notification_id: TVKANAAL
+mode: parallel
+max: 5

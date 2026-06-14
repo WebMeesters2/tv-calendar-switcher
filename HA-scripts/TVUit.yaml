@@ -1,0 +1,55 @@
+sequence:
+  - if:
+      - condition: or
+        conditions:
+          - condition: device
+            type: is_on
+            device_id: a4b2f77e3ad29f601a8af6dfce3f6a9d
+            entity_id: 9ed584c68c9c8363376a4b331dee1201
+            domain: remote
+          - condition: media_player.is_on
+            target:
+              entity_id: media_player.tv
+            options:
+              behavior: any
+          - condition: media_player.is_on
+            target:
+              entity_id: media_player.q_series_soundbar
+            options:
+              behavior: any
+    then:
+      - action: remote.turn_off
+        metadata: {}
+        data: {}
+        target:
+          entity_id: remote.achtertuin
+      - action: media_player.turn_off
+        metadata: {}
+        target:
+          device_id:
+            - 4b2956f74d6630c566f2616d835f5f31
+            - 60ec4e331bcd78cede080323ae70bda4
+        data: {}
+      - target:
+          floor_id: 5271bj83
+        data:
+          preannounce: true
+          message: "De televisie is nu uitgeschakeld  "
+        action: assist_satellite.announce
+    else:
+      - target:
+          floor_id: 5271bj83
+        data:
+          preannounce: true
+          message: "De televisie was al uit! "
+        action: assist_satellite.announce
+  - action: script.notruben
+    metadata: {}
+    data:
+      message: TV Uitgeschakeld
+      title: Televisie
+      tijd: ""
+alias: TVUit
+description: Schakel de televisie uit
+mode: queued
+max: 10

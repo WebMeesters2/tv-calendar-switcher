@@ -1,0 +1,146 @@
+# TV Calendar Switcher
+
+`tv-calendar-switcher` is a small Home Assistant custom Lovelace card that shows TV-related calendar items and lets the user trigger an existing Home Assistant script to switch the TV to the matching channel.
+
+## Current Scope
+
+This first version is intentionally small:
+
+- reads events from one or more Home Assistant calendar entities
+- shows a compact grouped list for today or the configured day window
+- keeps entries in chronological order
+- scrolls the view toward the current point in the schedule
+- dims programs that have already finished
+- highlights currently live items
+- shows the source calendar for each entry
+- optionally shows station logos from inline mappings or a JSON file
+- can limit the visible list height and scroll inside the card
+- calls an existing Home Assistant script on tap
+
+The card currently integrates with the existing script contract in `HA-scripts/TV-zap-from-calendar-event.yaml`.
+
+## Installation
+
+### HACS
+
+This repository includes [`hacs.json`](hacs.json) so it can be exposed as a Lovelace dashboard repository.
+
+Expected frontend file:
+
+```text
+tv-calendar-switcher.js
+```
+
+### Manual
+
+1. Build the project.
+2. Copy `dist/tv-calendar-switcher.js` to your Home Assistant `www` directory.
+3. Optionally copy `channel-icons.json` to the same `www` directory.
+4. Add the Lovelace resource:
+
+```yaml
+url: /local/tv-calendar-switcher.js
+type: module
+```
+
+## Card Configuration
+
+Example:
+
+```yaml
+type: custom:tv-calendar-switcher
+title: TV vandaag
+calendars:
+  - calendar.televisie
+  - calendar.pre_tv
+script: tv_zap_from_calendar_event
+days: 1
+highlight_live: true
+show_calendar_name: true
+channel_icons_url: /local/channel-icons.json
+max_height: 28rem
+```
+
+## Configuration Notes
+
+- entries are displayed in chronological order
+- `show_calendar_name` defaults to `true`
+- `channel_icons_url` can point to a JSON file such as `/local/channel-icons.json`
+- `channel_icons` can be used for inline channel-to-logo mappings
+- `max_height` can be any Home Assistant/CSS length such as `28rem`, `420px`, or `50vh`; when set, the event list scrolls inside the card
+
+Example inline icons:
+
+```yaml
+channel_icons:
+  SBS9: https://images.open-epg.com/8692.png
+  BBC NL: https://images.open-epg.com/8548.png
+```
+
+## Required Home Assistant Script
+
+The configured script should accept at least these fields:
+
+- `summary`
+- `start`
+- `end`
+- optionally `location`
+
+This matches the current repository script:
+
+- [HA-scripts/TV-zap-from-calendar-event.yaml](HA-scripts/TV-zap-from-calendar-event.yaml)
+
+## Development
+
+Build commands:
+
+```bash
+npm install
+npm run build
+```
+
+Type-check only:
+
+```bash
+npm run typecheck
+```
+
+## Local Environment
+
+A commit-safe template is included in [`.env.example`](.env.example).
+
+Create a local `.env` file when you want to override deploy settings, for example:
+
+```bash
+cp .env.example .env
+```
+
+Current supported variable:
+
+- `HA_WWW_DIR`: target Home Assistant `www` directory mounted in WSL via Samba, for example `/mnt/ha-config/www`
+
+## Deploy
+
+A WSL-first deploy helper is included at [`scripts/deploy.sh`](scripts/deploy.sh).
+
+Typical flow:
+
+```bash
+cp .env.example .env
+# edit .env if needed
+./scripts/deploy.sh
+```
+
+The script:
+
+- runs `npm run build`
+- copies `dist/tv-calendar-switcher.js` to `$HA_WWW_DIR`
+- also copies the sourcemap when present
+- copies `channel-icons.json` when present
+
+## Notes
+
+- The card intentionally keeps channel resolution out of the frontend.
+- The actual channel lookup and zapping remain in Home Assistant scripts.
+- A later version can add richer filtering and better event classification.
+- Build and deploy still require Node.js and npm to be installed inside WSL.

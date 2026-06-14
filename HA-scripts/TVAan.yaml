@@ -1,0 +1,123 @@
+alias: TVAan
+description: Zet de televisie aan op Canal+
+sequence:
+  - variables:
+      _TVAan: false
+      _SoundbarAan: false
+      _TVInvoer: "{{ state_attr('media_player.tv', 'source_list') }}"
+      _HDMIInvoer: "{{ 'HDMI' in _TVInvoer }}"
+  - if:
+      - condition: state
+        entity_id: input_boolean.tv_aan_uit_override
+        state:
+          - "on"
+    then:
+      - action: script.notruben
+        metadata: {}
+        data:
+          message: TV *niet* ingeschakeld
+          title: TVAan
+          tijd: ""
+    else:
+      - alias: TV aanzetten indien nodig
+        if:
+          - condition: media_player.is_off
+            target:
+              entity_id: media_player.tv
+            options:
+              behavior: any
+        then:
+          - action: media_player.turn_on
+            metadata: {}
+            target:
+              entity_id: media_player.tv
+            data: {}
+          - delay:
+              hours: 0
+              minutes: 0
+              seconds: 3
+              milliseconds: 0
+            enabled: true
+          - variables:
+              _TVAan: true
+      - alias: Soundbar aanzetten indien nodig
+        if:
+          - condition: media_player.is_off
+            target:
+              entity_id: media_player.q_series_soundbar_2
+            options:
+              behavior: any
+        then:
+          - action: media_player.turn_on
+            metadata: {}
+            target:
+              entity_id:
+                - media_player.q_series_soundbar_2
+            data: {}
+          - delay:
+              hours: 0
+              minutes: 0
+              seconds: 3
+              milliseconds: 0
+            enabled: true
+          - variables:
+              _SoundbarAan: true
+      - alias: App op canalplus indien nodig
+        if:
+          - alias: App-id is niet Canalplus
+            condition: not
+            conditions:
+              - condition: state
+                entity_id: media_player.achtertuin_2
+                attribute: app_name
+                state: CANAL+ App
+        then:
+          - alias: "Afstandsbediening: Selecteer Canal+"
+            action: remote.turn_on
+            data:
+              activity: com.canalplus.canalplus
+            target:
+              entity_id: remote.achtertuin
+            enabled: false
+          - action: script.start_canal
+            metadata: {}
+            data: {}
+          - delay:
+              hours: 0
+              minutes: 0
+              seconds: 10
+              milliseconds: 0
+          - variables:
+              _canalplus: true
+        else:
+          - variables:
+              _canalplus: false
+      - if:
+          - alias: Input is niet HDMI
+            condition: not
+            conditions:
+              - condition: template
+                value_template: "{{ 'HDMI' in state_attr('media_player.tv', 'source_list') }}"
+        then:
+          - alias: TV input op HDMI, indien nodig
+            action: media_player.select_source
+            metadata: {}
+            target:
+              entity_id: media_player.tv
+            data:
+              source: HDMI
+          - variables:
+              _TVInvoer: "{{ state_attr('media_player.tv', 'source_list') }}"
+        alias: "HDMI selecteren indien nodig "
+      - alias: "Notificatie als alles OK "
+        if:
+          - condition: template
+            value_template: "{{ ( _TVAan and _SoundbarAan) or _canalplus }}"
+        then:
+          - alias: Notiificatie sturen, indien gelukt
+            action: script.notruben
+            metadata: {}
+            data:
+              message: TV Ingeschakeld
+              title: TVAan
+              tijd: ""

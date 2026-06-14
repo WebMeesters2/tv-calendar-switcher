@@ -1,0 +1,59 @@
+alias: TV - Zap from calendar event
+description: Zap naar kanaal uit calendar event
+mode: restart
+fields:
+  summary:
+    name: Summary
+    required: false
+    selector:
+      text: null
+  start:
+    name: Start
+    required: false
+    selector:
+      text: null
+  end:
+    name: End
+    required: false
+    selector:
+      text: null
+sequence:
+  - variables:
+      summary_text: "{{ summary | default('') | string | trim }}"
+      start_text: "{{ start | default('') | string | trim }}"
+      end_text: "{{ end | default('') | string | trim }}"
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: |
+              {{ summary_text | length > 0
+                 and start_text | length > 0
+                 and end_text | length > 0 }}
+        sequence:
+          - variables:
+              now_ts: "{{ now().timestamp() }}"
+              start_ts: "{{ as_timestamp(start_text, 0) }}"
+              end_ts: "{{ as_timestamp(end_text, 0) }}"
+              is_live: "{{ start_ts <= now_ts <= end_ts }}"
+              channel: >
+                {{ summary_text.split('|')[0] | trim if '|' in summary_text else
+                summary_text }}
+              program: >
+                {{ summary_text.split('|', 1)[1] | trim if '|' in summary_text
+                else '' }}
+          - choose:
+              - conditions:
+                  - condition: template
+                    value_template: "{{ is_live }}"
+                sequence:
+                  - action: script.tv_zap_naar_kanaal
+                    data:
+                      kanaal: "{{ channel }}"
+                      announce: true
+                      expected_program: "{{ program }}"
+            default:
+              - action: persistent_notification.create
+                data:
+                  title: TV programma niet live
+                  message: |
+                    "{{ summary_text }}" is nu niet live.
