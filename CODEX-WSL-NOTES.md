@@ -9,6 +9,13 @@ In the Codex Windows desktop app, WSL-backed repositories can sometimes show:
 
 A likely cause is that the app stores or rewrites a WSL UNC path into an invalid Windows path such as `C:\home\...`.
 
+Important clarification:
+
+- The real repository path for this project is the WSL path `/home/ruben/projects/tv-calendar-switcher`.
+- The Windows-accessible path is the UNC path `\\wsl.localhost\Ubuntu-22.04\home\ruben\projects\tv-calendar-switcher` or preferably `\\wsl$\Ubuntu-22.04\home\ruben\projects\tv-calendar-switcher`.
+- A path like `C:\home\...` in Codex is not a normal Windows project path and should not be treated as the canonical location of the repo.
+- Do not rewrite repository documentation to imply a native Windows path such as `C:\projects\...` unless such a path was explicitly created by the user.
+
 ## Suggested Workarounds
 
 ### 1. Prefer `\\wsl$` over `\\wsl.localhost`
@@ -46,6 +53,8 @@ C:\wsl\projects\tv-planner-card
 ```
 
 This gives Codex a stable `C:\...` path even though the files live in WSL.
+
+This is only a convenience alias. It does not change the real repository location, which remains inside WSL.
 
 ## Notes
 

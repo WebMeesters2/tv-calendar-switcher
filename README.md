@@ -160,3 +160,25 @@ The script:
 - A later version can add richer filtering and better event classification.
 - Build and deploy still require Node.js and npm to be installed inside WSL.
 - For HACS, the repository should also have a GitHub description, topics, and tagged releases for the best experience.
+
+## Blueprints
+
+This repository also includes reusable Home Assistant blueprints for the example
+scripts and automation:
+
+- `blueprints/script/webmeesters2/tv-zap-from-calendar-event.yaml`
+- `blueprints/script/webmeesters2/tv-zap-naar-kanaal.yaml`
+- `blueprints/script/webmeesters2/tv-aan.yaml`
+- `blueprints/script/webmeesters2/tv-uit.yaml`
+- `blueprints/automation/webmeesters2/schakel-tv-kanaal-obv-agenda.yaml`
+
+The existing files in `HA-scripts/` and `HA-automations/` remain as concrete
+examples from the current setup. The blueprints expose the environment-specific
+entities and scripts as inputs so they can be reused in another Home Assistant
+installation.
+
+
+Important portability note:
+
+- These blueprints were designed around an Android/Google TV style media setup, in this case a Google TV Streamer.
+- The higher-level flow is reusable, but low-level actions such as remote commands, app launching, source selection, and some media-player attributes may need to be adapted for another TV platform or integration.

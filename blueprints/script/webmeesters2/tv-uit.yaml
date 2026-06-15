@@ -1,0 +1,63 @@
+blueprint:
+  name: TVUit
+  description: >
+    Turn off the configured TV and soundbar, power off the remote activity,
+    and report the result through a status script. Designed around an Android/Google TV style setup; power and remote actions may need adaptation for other platforms.
+  domain: script
+  source_url: https://github.com/WebMeesters2/tv-calendar-switcher
+  input:
+    remote_entity:
+      name: Remote
+      selector:
+        entity:
+          domain: remote
+    tv_media_player:
+      name: TV media player
+      selector:
+        entity:
+          domain: media_player
+    soundbar_media_player:
+      name: Soundbar media player
+      selector:
+        entity:
+          domain: media_player
+    status_script:
+      name: Status script
+      description: Script that accepts `title`, `message`, and optionally `tijd`.
+      selector:
+        entity:
+          domain: script
+
+sequence:
+  - variables:
+      tv_media_player: !input tv_media_player
+      soundbar_media_player: !input soundbar_media_player
+      tv_is_on: "{{ not is_state(tv_media_player, 'off') }}"
+      soundbar_is_on: "{{ not is_state(soundbar_media_player, 'off') }}"
+  - if:
+      - condition: template
+        value_template: "{{ tv_is_on or soundbar_is_on }}"
+    then:
+      - action: remote.turn_off
+        target:
+          entity_id: !input remote_entity
+      - action: media_player.turn_off
+        target:
+          entity_id: !input tv_media_player
+      - action: media_player.turn_off
+        target:
+          entity_id: !input soundbar_media_player
+      - action: !input status_script
+        data:
+          title: Televisie
+          message: TV Uitgeschakeld
+          tijd: ""
+    else:
+      - action: !input status_script
+        data:
+          title: Televisie
+          message: De televisie was al uit
+          tijd: ""
+mode: queued
+max: 10
+

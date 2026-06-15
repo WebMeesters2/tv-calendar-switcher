@@ -1,0 +1,81 @@
+blueprint:
+  name: TV - Zap from calendar event
+  description: >
+    Parse a calendar event summary in the form "CHANNEL | PROGRAM", check
+    whether the event is currently live, and forward the channel/program to an
+    existing zap script.
+  domain: script
+  source_url: https://github.com/WebMeesters2/tv-calendar-switcher
+  input:
+    zap_script:
+      name: Zap script
+      description: Script that accepts `kanaal`, `announce`, and `expected_program`.
+      selector:
+        entity:
+          domain: script
+    announce_live_switch:
+      name: Announce live switch
+      description: Forward `announce: true` when the event is live.
+      default: true
+      selector:
+        boolean: null
+
+fields:
+  summary:
+    name: Summary
+    required: false
+    selector:
+      text: null
+  start:
+    name: Start
+    required: false
+    selector:
+      text: null
+  end:
+    name: End
+    required: false
+    selector:
+      text: null
+
+sequence:
+  - variables:
+      announce_live_switch: !input announce_live_switch
+      summary_text: "{{ summary | default('') | string | trim }}"
+      start_text: "{{ start | default('') | string | trim }}"
+      end_text: "{{ end | default('') | string | trim }}"
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: >
+              {{ summary_text | length > 0
+                 and start_text | length > 0
+                 and end_text | length > 0 }}
+        sequence:
+          - variables:
+              now_ts: "{{ now().timestamp() }}"
+              start_ts: "{{ as_timestamp(start_text, 0) }}"
+              end_ts: "{{ as_timestamp(end_text, 0) }}"
+              is_live: "{{ start_ts <= now_ts <= end_ts }}"
+              channel: >
+                {{ summary_text.split('|')[0] | trim if '|' in summary_text else
+                summary_text }}
+              program: >
+                {{ summary_text.split('|', 1)[1] | trim if '|' in summary_text
+                else '' }}
+          - choose:
+              - conditions:
+                  - condition: template
+                    value_template: "{{ is_live }}"
+                sequence:
+                  - action: !input zap_script
+                    data:
+                      kanaal: "{{ channel }}"
+                      announce: "{{ announce_live_switch }}"
+                      expected_program: "{{ program }}"
+            default:
+              - action: persistent_notification.create
+                data:
+                  title: TV programma niet live
+                  message: >
+                    "{{ summary_text }}" is nu niet live.
+mode: restart

@@ -1,0 +1,133 @@
+blueprint:
+  name: TVAan
+  description: >
+    Turn on a TV and soundbar if needed, optionally launch the preferred TV app,
+    switch to the preferred source, and notify a status script. Designed around an Android/Google TV style setup; app launching and source handling may need adaptation for other platforms.
+  domain: script
+  source_url: https://github.com/WebMeesters2/tv-calendar-switcher
+  input:
+    override_boolean:
+      name: Override boolean
+      description: When this helper is on, the script will not switch the TV on.
+      selector:
+        entity:
+          domain: input_boolean
+    tv_media_player:
+      name: TV media player
+      selector:
+        entity:
+          domain: media_player
+    soundbar_media_player:
+      name: Soundbar media player
+      selector:
+        entity:
+          domain: media_player
+    app_state_media_player:
+      name: App state media player
+      description: Media player whose `app_name` attribute indicates the current app.
+      selector:
+        entity:
+          domain: media_player
+    preferred_app_name:
+      name: Preferred app name
+      default: CANAL+ App
+      selector:
+        text: null
+    launch_app_script:
+      name: Launch app script
+      description: Script to start the desired TV app when it is not active.
+      selector:
+        entity:
+          domain: script
+    preferred_source:
+      name: Preferred source
+      default: HDMI
+      selector:
+        text: null
+    status_script:
+      name: Status script
+      description: Script that accepts `title`, `message`, and optionally `tijd`.
+      selector:
+        entity:
+          domain: script
+
+sequence:
+  - variables:
+      tv_media_player: !input tv_media_player
+      soundbar_media_player: !input soundbar_media_player
+      app_state_media_player: !input app_state_media_player
+      preferred_app_name: !input preferred_app_name
+      preferred_source: !input preferred_source
+      tv_was_switched_on: false
+      soundbar_was_switched_on: false
+      app_was_launched: false
+  - if:
+      - condition: state
+        entity_id: !input override_boolean
+        state: "on"
+    then:
+      - action: !input status_script
+        data:
+          title: TVAan
+          message: TV *niet* ingeschakeld
+          tijd: ""
+    else:
+      - alias: TV aanzetten indien nodig
+        if:
+          - condition: state
+            entity_id: !input tv_media_player
+            state: "off"
+        then:
+          - action: media_player.turn_on
+            target:
+              entity_id: !input tv_media_player
+          - delay: "00:00:03"
+          - variables:
+              tv_was_switched_on: true
+      - alias: Soundbar aanzetten indien nodig
+        if:
+          - condition: state
+            entity_id: !input soundbar_media_player
+            state: "off"
+        then:
+          - action: media_player.turn_on
+            target:
+              entity_id: !input soundbar_media_player
+          - delay: "00:00:03"
+          - variables:
+              soundbar_was_switched_on: true
+      - alias: Gewenste app starten indien nodig
+        if:
+          - condition: template
+            value_template: >
+              {{ state_attr(app_state_media_player, 'app_name') != preferred_app_name }}
+        then:
+          - action: !input launch_app_script
+          - delay: "00:00:10"
+          - variables:
+              app_was_launched: true
+      - alias: Gewenste TV-bron selecteren indien nodig
+        if:
+          - condition: template
+            value_template: >
+              {{ preferred_source in (state_attr(tv_media_player, 'source_list') or [])
+                 and state_attr(tv_media_player, 'source') != preferred_source }}
+        then:
+          - action: media_player.select_source
+            target:
+              entity_id: !input tv_media_player
+            data:
+              source: !input preferred_source
+      - if:
+          - condition: template
+            value_template: >
+              {{ tv_was_switched_on or soundbar_was_switched_on or app_was_launched }}
+        then:
+          - action: !input status_script
+            data:
+              title: TVAan
+              message: TV Ingeschakeld
+              tijd: ""
+mode: queued
+max: 10
+
