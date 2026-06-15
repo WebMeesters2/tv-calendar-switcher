@@ -24,13 +24,25 @@ The card currently integrates with the existing script contract in `HA-scripts/T
 
 ### HACS
 
-This repository includes [`hacs.json`](hacs.json) so it can be exposed as a Lovelace dashboard repository.
+1. In HACS, add this repository as a custom repository.
+2. Category/type: `Dashboard`.
+3. Install `TV Calendar Switcher`.
+4. Add the Lovelace resource if HACS does not register it automatically:
 
-Expected frontend file:
+```yaml
+url: /hacsfiles/tv-calendar-switcher/tv-calendar-switcher.js
+type: module
+```
+
+Custom repository URL:
 
 ```text
-tv-calendar-switcher.js
+https://github.com/WebMeesters2/tv-calendar-switcher
 ```
+
+My Home Assistant shortcut:
+
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?repository_id=WebMeesters2/tv-calendar-switcher&category=plugin)
 
 ### Manual
 
@@ -147,3 +159,4 @@ The script:
 - The actual channel lookup and zapping remain in Home Assistant scripts.
 - A later version can add richer filtering and better event classification.
 - Build and deploy still require Node.js and npm to be installed inside WSL.
+- For HACS, the repository should also have a GitHub description, topics, and tagged releases for the best experience.
