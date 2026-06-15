@@ -15,6 +15,7 @@ This first version is intentionally small:
 - shows the source calendar for each entry
 - optionally shows station logos from inline mappings or a JSON file
 - can limit the visible list height and scroll inside the card
+- supports English and Dutch UI strings
 - calls an existing Home Assistant script on tap
 
 The card currently integrates with the existing script contract in `HA-scripts/TV-zap-from-calendar-event.yaml`.
@@ -59,6 +60,7 @@ highlight_live: true
 show_calendar_name: true
 channel_icons_url: /local/channel-icons.json
 max_height: 28rem
+language: nl
 ```
 
 ## Configuration Notes
@@ -68,6 +70,7 @@ max_height: 28rem
 - `channel_icons_url` can point to a JSON file such as `/local/channel-icons.json`
 - `channel_icons` can be used for inline channel-to-logo mappings
 - `max_height` can be any Home Assistant/CSS length such as `28rem`, `420px`, or `50vh`; when set, the event list scrolls inside the card
+- `language` currently supports `en` and `nl`
 
 Example inline icons:
 

@@ -1,5 +1,7 @@
 import { LitElement, css, html } from "lit";
 import { property, state } from "lit/decorators.js";
+import { localize } from "./localize.js";
+import type { TranslationKey } from "./localize.js";
 
 interface TvCalendarSwitcherConfig {
   title?: string;
@@ -13,6 +15,7 @@ interface TvCalendarSwitcherConfig {
   channel_icons_url?: string;
   channel_icons?: Record<string, string>;
   max_height?: string;
+  language?: "en" | "nl";
 }
 
 interface CalendarEventLike {
@@ -271,31 +274,35 @@ class TvCalendarSwitcherCard extends LitElement {
       <ha-card>
         <div class="card-content">
           <div class="header">
-            <h2>${this.config.title || "TV Calendar"}</h2>
+            <h2>${this.config.title || this.t("title_default")}</h2>
             <button class="refresh" ?disabled=${this.loading} @click=${() => this.loadEntries()}>
-              ${this.loading ? "Loading..." : "Refresh"}
+              ${this.loading ? this.t("loading") : this.t("refresh")}
             </button>
           </div>
 
           ${this.errorMessage
-            ? html`<p class="status error">${this.errorMessage}</p>`
+            ? html`<p class="status error">${this.t("error")}: ${this.errorMessage}</p>`
             : html``}
           ${this.lastActionMessage
             ? html`<p class="status success">${this.lastActionMessage}</p>`
             : html``}
 
           ${this.loading && this.entries.length === 0
-            ? html`<p class="status">Loading calendar events...</p>`
+            ? html`<p class="status">${this.t("loading_events")}</p>`
             : html``}
 
           <div class="entries-region" style=${this.getEntriesRegionStyle()}>
             ${!this.loading && this.entries.length === 0
-              ? html`<p class="status">${this.config.empty_text || "No TV events found."}</p>`
+              ? html`<p class="status">${this.config.empty_text || this.t("no_events_found")}</p>`
               : this.renderGroupedEntries()}
           </div>
         </div>
       </ha-card>
     `;
+  }
+
+  private t(key: TranslationKey, replacements: Record<string, string> = {}) {
+    return localize(this.config?.language, key, replacements);
   }
 
   private getEntriesRegionStyle() {
@@ -333,18 +340,18 @@ class TvCalendarSwitcherCard extends LitElement {
         <div>
           <div class="title-row">
             ${icon ? html`<img class="channel-icon" src=${icon} alt="" />` : html``}
-            <p class="summary">${entry.summary || "Untitled event"}</p>
+            <p class="summary">${entry.summary || this.t("untitled_event")}</p>
           </div>
           <div class="meta">${this.formatTimeRange(entry.start, entry.end)}</div>
           ${entry.location
-            ? html`<div class="meta">Channel hint: ${entry.location}</div>`
+            ? html`<div class="meta">${this.t("channel_hint")}: ${entry.location}</div>`
             : html``}
           ${this.config?.show_calendar_name !== false
-            ? html`<div class="meta">Calendar: ${entry.calendarName}</div>`
+            ? html`<div class="meta">${this.t("calendar")}: ${entry.calendarName}</div>`
             : html``}
           <div class="badges">
-            ${entry.isLive ? html`<span class="badge live">Live</span>` : html``}
-            ${entry.isSwitchable ? html`` : html`<span class="badge">Missing event data</span>`}
+            ${entry.isLive ? html`<span class="badge live">${this.t("live")}</span>` : html``}
+            ${entry.isSwitchable ? html`` : html`<span class="badge">${this.t("missing_event_data")}</span>`}
           </div>
         </div>
 
@@ -353,7 +360,7 @@ class TvCalendarSwitcherCard extends LitElement {
           ?disabled=${!entry.isSwitchable}
           @click=${() => this.switchToEntry(entry)}
         >
-          Switch
+          ${this.t("switch")}
         </button>
       </article>
     `;
@@ -476,7 +483,7 @@ class TvCalendarSwitcherCard extends LitElement {
         location: entry.location,
       });
 
-      this.lastActionMessage = `Switch request sent for ${entry.summary}.`;
+      this.lastActionMessage = this.t("switch_request_sent", { summary: entry.summary });
     } catch (error) {
       console.error("tv-calendar-switcher: failed to call switch script", error);
       this.errorMessage = error instanceof Error ? error.message : "Failed to trigger TV switch script.";
@@ -668,7 +675,7 @@ class TvCalendarSwitcherCard extends LitElement {
 
   private formatTimeRange(start: string, end: string) {
     if (!start || !end) {
-      return "Time unknown";
+      return this.t("time_unknown");
     }
 
     const startDate = new Date(start);
@@ -744,3 +751,4 @@ if (!window.customCards.some((card) => card.type === "tv-calendar-switcher")) {
 if (!customElements.get("tv-calendar-switcher")) {
   customElements.define("tv-calendar-switcher", TvCalendarSwitcherCard);
 }
+
