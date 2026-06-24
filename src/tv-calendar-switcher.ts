@@ -381,7 +381,7 @@ class TvCalendarSwitcherCard extends LitElement {
         this.config.calendars.map((calendarEntity) => this.loadCalendarEntries(calendarEntity)),
       );
 
-      this.entries = this.sortEntries(results.flat());
+      this.entries = this.sortEntries(this.dedupeEntries(results.flat()));
     } catch (error) {
       console.error("tv-calendar-switcher: failed to load entries", error);
       this.entries = [];
@@ -582,6 +582,41 @@ class TvCalendarSwitcherCard extends LitElement {
 
   private normalizeChannelName(channel: string): string {
     return channel.replace(/\s+/g, " ").trim().toUpperCase();
+  }
+
+  private dedupeEntries(entries: TvCalendarEntry[]) {
+    const preferredEntries = new Map<string, TvCalendarEntry>();
+
+    entries.forEach((entry) => {
+      const key = this.getDuplicateKey(entry);
+      const existing = preferredEntries.get(key);
+
+      if (!existing || this.shouldReplaceDuplicate(existing, entry)) {
+        preferredEntries.set(key, entry);
+      }
+    });
+
+    return [...preferredEntries.values()];
+  }
+
+  private getDuplicateKey(entry: TvCalendarEntry) {
+    return [
+      entry.start,
+      entry.end,
+      entry.summary.replace(/\s+/g, " ").trim().toUpperCase(),
+    ].join("|");
+  }
+
+  private shouldReplaceDuplicate(existing: TvCalendarEntry, candidate: TvCalendarEntry) {
+    if (candidate.isLive !== existing.isLive) {
+      return candidate.isLive;
+    }
+
+    return this.isPreCalendar(existing.calendarEntity) && !this.isPreCalendar(candidate.calendarEntity);
+  }
+
+  private isPreCalendar(calendarEntity: string) {
+    return calendarEntity.toLowerCase().includes("pre");
   }
 
   private sortEntries(entries: TvCalendarEntry[]) {

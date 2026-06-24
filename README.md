@@ -78,6 +78,7 @@ language: nl
 ## Configuration Notes
 
 - entries are displayed in chronological order
+- if the same event exists in both a live calendar and a `pre` calendar, only the live-calendar entry is shown
 - `show_calendar_name` defaults to `true`
 - `channel_icons_url` can point to a JSON file such as `/local/channel-icons.json`
 - `channel_icons` can be used for inline channel-to-logo mappings

@@ -857,7 +857,7 @@ var $ = class extends J {
 			this.loading = !0, this.errorMessage = "", this.lastActionMessage = "", this.lastScrolledEntryId = "";
 			try {
 				let e = await Promise.all(this.config.calendars.map((e) => this.loadCalendarEntries(e)));
-				this.entries = this.sortEntries(e.flat());
+				this.entries = this.sortEntries(this.dedupeEntries(e.flat()));
 			} catch (e) {
 				console.error("tv-calendar-switcher: failed to load entries", e), this.entries = [], this.errorMessage = e instanceof Error ? e.message : "Failed to load calendar events.";
 			} finally {
@@ -966,6 +966,26 @@ var $ = class extends J {
 	}
 	normalizeChannelName(e) {
 		return e.replace(/\s+/g, " ").trim().toUpperCase();
+	}
+	dedupeEntries(e) {
+		let t = /* @__PURE__ */ new Map();
+		return e.forEach((e) => {
+			let n = this.getDuplicateKey(e), r = t.get(n);
+			(!r || this.shouldReplaceDuplicate(r, e)) && t.set(n, e);
+		}), [...t.values()];
+	}
+	getDuplicateKey(e) {
+		return [
+			e.start,
+			e.end,
+			e.summary.replace(/\s+/g, " ").trim().toUpperCase()
+		].join("|");
+	}
+	shouldReplaceDuplicate(e, t) {
+		return t.isLive === e.isLive ? this.isPreCalendar(e.calendarEntity) && !this.isPreCalendar(t.calendarEntity) : t.isLive;
+	}
+	isPreCalendar(e) {
+		return e.toLowerCase().includes("pre");
 	}
 	sortEntries(e) {
 		return [...e].sort((e, t) => new Date(e.start).getTime() - new Date(t.start).getTime());
