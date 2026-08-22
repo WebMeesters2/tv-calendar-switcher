@@ -608,7 +608,7 @@ function Q(e, t, n, r) {
 //#region src/tv-calendar-switcher.ts
 var $ = class extends J {
 	constructor(...e) {
-		super(...e), this.cachedAliasMap = {}, this.lastScrolledEntryId = "", this.entries = [], this.loading = !1, this.errorMessage = "", this.lastActionMessage = "", this.externalChannelIcons = {};
+		super(...e), this.cachedAliasMap = {}, this.lastScrolledEntryId = "", this.showDebugLocation = !1, this.entries = [], this.loading = !1, this.errorMessage = "", this.lastActionMessage = "", this.externalChannelIcons = {};
 	}
 	static {
 		this.styles = o`
@@ -776,7 +776,8 @@ var $ = class extends J {
 		}, this.cachedAliasMap = {}, this.lastScrolledEntryId = "", this.loadExternalChannelIcons(), this._hass && this.loadEntries();
 	}
 	set hass(e) {
-		this._hass = e, !this.entries.length && this.config && this.loadEntries();
+		let t = e.states["input_boolean.debugflag"]?.state === "on", n = t !== this.showDebugLocation;
+		this._hass = e, this.showDebugLocation = t, n && this.requestUpdate(), !this.entries.length && this.config && this.loadEntries();
 	}
 	getCardSize() {
 		return Math.max(3, this.entries.length || 3);
@@ -827,6 +828,7 @@ var $ = class extends J {
       <article
         class="entry ${e.isSwitchable ? "" : "disabled"} ${t && e.isLive ? "live" : ""} ${r ? "past" : ""}"
         data-scroll-target=${i ? "true" : "false"}
+        title=${e.description}
       >
         <div>
           <div class="title-row">
@@ -834,7 +836,7 @@ var $ = class extends J {
             <p class="summary">${e.summary || this.t("untitled_event")}</p>
           </div>
           <div class="meta">${this.formatTimeRange(e.start, e.end)}</div>
-          ${e.location ? L`<div class="meta">${this.t("channel_hint")}: ${e.location}</div>` : L``}
+          ${this.showDebugLocation && e.location ? L`<div class="meta">${this.t("channel_hint")}: ${e.location}</div>` : L``}
           ${this.config?.show_calendar_name === !1 ? L`` : L`<div class="meta">${this.t("calendar")}: ${e.calendarName}</div>`}
           <div class="badges">
             ${e.isLive ? L`<span class="badge live">${this.t("live")}</span>` : L``}
@@ -887,7 +889,7 @@ var $ = class extends J {
 		return this.isRecord(r) && Array.isArray(r.events) ? r.events : [];
 	}
 	normalizeEntry(e, t) {
-		let n = this.extractCalendarDate(t.start), r = this.extractCalendarDate(t.end), i = this.asString(t.summary || t.title), a = this.asString(t.location);
+		let n = this.extractCalendarDate(t.start), r = this.extractCalendarDate(t.end), i = this.asString(t.summary || t.title), a = this.asString(t.location), o = this.asString(t.description);
 		return {
 			id: [
 				e,
@@ -899,6 +901,7 @@ var $ = class extends J {
 			calendarName: this.getCalendarName(e),
 			summary: i,
 			location: a,
+			description: o,
 			start: n,
 			end: r,
 			isLive: this.isLiveNow(n, r),

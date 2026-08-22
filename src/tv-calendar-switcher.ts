@@ -24,6 +24,7 @@ interface CalendarEventLike {
   summary?: unknown;
   title?: unknown;
   location?: unknown;
+  description?: unknown;
 }
 
 interface CalendarDateLike {
@@ -37,6 +38,7 @@ interface TvCalendarEntry {
   calendarName: string;
   summary: string;
   location: string;
+  description: string;
   start: string;
   end: string;
   isLive: boolean;
@@ -44,6 +46,7 @@ interface TvCalendarEntry {
 }
 
 interface HassEntity {
+  state: string;
   attributes: Record<string, unknown>;
 }
 
@@ -69,6 +72,7 @@ class TvCalendarSwitcherCard extends LitElement {
   private _hass?: HassLike;
   private cachedAliasMap: Record<string, string[]> = {};
   private lastScrolledEntryId = "";
+  private showDebugLocation = false;
 
   @state() private entries: TvCalendarEntry[] = [];
   @state() private loading = false;
@@ -254,7 +258,15 @@ class TvCalendarSwitcherCard extends LitElement {
   }
 
   set hass(hass: HassLike) {
+    const showDebugLocation = hass.states["input_boolean.debugflag"]?.state === "on";
+    const debugVisibilityChanged = showDebugLocation !== this.showDebugLocation;
+
     this._hass = hass;
+    this.showDebugLocation = showDebugLocation;
+
+    if (debugVisibilityChanged) {
+      this.requestUpdate();
+    }
 
     if (!this.entries.length && this.config) {
       void this.loadEntries();
@@ -336,6 +348,7 @@ class TvCalendarSwitcherCard extends LitElement {
       <article
         class="entry ${entry.isSwitchable ? "" : "disabled"} ${highlightLive && entry.isLive ? "live" : ""} ${isPast ? "past" : ""}"
         data-scroll-target=${isScrollTarget ? "true" : "false"}
+        title=${entry.description}
       >
         <div>
           <div class="title-row">
@@ -343,7 +356,7 @@ class TvCalendarSwitcherCard extends LitElement {
             <p class="summary">${entry.summary || this.t("untitled_event")}</p>
           </div>
           <div class="meta">${this.formatTimeRange(entry.start, entry.end)}</div>
-          ${entry.location
+          ${this.showDebugLocation && entry.location
             ? html`<div class="meta">${this.t("channel_hint")}: ${entry.location}</div>`
             : html``}
           ${this.config?.show_calendar_name !== false
@@ -450,6 +463,7 @@ class TvCalendarSwitcherCard extends LitElement {
     const end = this.extractCalendarDate(event.end);
     const summary = this.asString(event.summary || event.title);
     const location = this.asString(event.location);
+    const description = this.asString(event.description);
 
     return {
       id: [calendarEntity, start, end, summary].join("|"),
@@ -457,6 +471,7 @@ class TvCalendarSwitcherCard extends LitElement {
       calendarName: this.getCalendarName(calendarEntity),
       summary,
       location,
+      description,
       start,
       end,
       isLive: this.isLiveNow(start, end),

@@ -56,7 +56,8 @@ The frontend is intentionally lightweight. Business rules for channel resolution
 ## Release Process
 
 - Version source: `package.json`.
-- Release notes location: `.github/RELEASE_NOTES_TEMPLATE.md` for the template; published release-note location is not yet documented.
+- Release notes template: `.github/RELEASE_NOTES_TEMPLATE.md`.
+- Published release notes: `release-notes/vX.Y.Z.md`.
 - Tagging/deployment steps: keep `dist/tv-calendar-switcher.js`, `hacs.json`, release notes, and Git tags synchronized for HACS releases.
 
 ## Local Rules
@@ -67,5 +68,4 @@ The frontend is intentionally lightweight. Business rules for channel resolution
 
 ## Open Questions
 
-- Which release-note filename/location should be used for published releases.
 - Whether `dashboard-components/` needs a child AGENTS.md once its purpose stabilizes.

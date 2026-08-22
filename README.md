@@ -13,6 +13,8 @@ This first version is intentionally small:
 - dims programs that have already finished
 - highlights currently live items
 - shows the source calendar for each entry
+- shows the event location only when `input_boolean.debugflag` is on
+- shows the event description in a tooltip when hovering over an entry
 - optionally shows station logos from inline mappings or a JSON file
 - can limit the visible list height and scroll inside the card
 - supports English and Dutch UI strings
@@ -80,6 +82,7 @@ language: nl
 - entries are displayed in chronological order
 - if the same event exists in both a live calendar and a `pre` calendar, only the live-calendar entry is shown
 - `show_calendar_name` defaults to `true`
+- event locations remain available for channel detection and switching, but are displayed only while `input_boolean.debugflag` is `on`
 - `channel_icons_url` can point to a JSON file such as `/local/channel-icons.json`
 - `channel_icons` can be used for inline channel-to-logo mappings
 - `max_height` can be any Home Assistant/CSS length such as `28rem`, `420px`, or `50vh`; when set, the event list scrolls inside the card
