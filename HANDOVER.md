@@ -45,7 +45,9 @@ Build a small dedicated custom Lovelace card rather than forking `calendar-card-
 - Read one or more Home Assistant calendar entities
 - Show relevant entries, probably focused on today
 - Render a compact list
+- Highlight live entries with an optional card-specific color
 - On tap, pass event metadata to a Home Assistant script
+- Allow valid current and future entries to trigger a channel switch
 - Optionally disable tap if the entry is not recognized as a valid channel item
 
 ### Home Assistant script responsibilities

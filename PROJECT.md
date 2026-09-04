@@ -21,6 +21,8 @@ The frontend is intentionally lightweight. Business rules for channel resolution
 - The card reads calendar data from Home Assistant, not external APIs.
 - The card does not own channel-matching logic beyond lightweight hint extraction for display and logos.
 - The card calls an existing Home Assistant script instead of embedding switching logic in the frontend.
+- The switching script accepts current and future calendar entries. It only forwards the selected program title for EPG verification when that entry is live.
+- Live highlighting can use a card-specific `live_color`; otherwise it follows the active Home Assistant accent color.
 - The built `dist/tv-calendar-switcher.js` file is committed so HACS and manual installs can consume the repository directly.
 
 ## Development Workflow

@@ -686,8 +686,22 @@ var $ = class extends J {
     }
 
     .entry.live {
-      border-color: var(--accent-color);
-      box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-color) 35%, transparent);
+      border-color: var(--tv-calendar-live-color, var(--accent-color));
+      background: color-mix(
+        in srgb,
+        var(--tv-calendar-live-color, var(--accent-color)) 8%,
+        var(--ha-card-background, var(--card-background-color, #fff))
+      );
+      box-shadow: 0 0 0 1px
+        color-mix(
+          in srgb,
+          var(--tv-calendar-live-color, var(--accent-color)) 35%,
+          transparent
+        );
+    }
+
+    .entry.live .summary {
+      color: var(--tv-calendar-live-color, var(--accent-color));
     }
 
     .entry.past {
@@ -784,7 +798,7 @@ var $ = class extends J {
 	}
 	render() {
 		return !this.config || !this._hass ? L`` : L`
-      <ha-card>
+      <ha-card style=${this.getCardStyle()}>
         <div class="card-content">
           <div class="header">
             <h2>${this.config.title || this.t("title_default")}</h2>
@@ -811,6 +825,10 @@ var $ = class extends J {
 	getEntriesRegionStyle() {
 		let e = this.config?.max_height?.trim();
 		return e ? `max-height: ${e}; overflow-y: auto; padding-inline-end: 4px;` : "";
+	}
+	getCardStyle() {
+		let e = this.config?.live_color?.trim();
+		return e ? `--tv-calendar-live-color: ${e};` : "";
 	}
 	renderGroupedEntries() {
 		return Object.entries(this.groupEntriesByDay()).map(([e, t]) => L`

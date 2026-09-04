@@ -11,6 +11,7 @@ interface TvCalendarSwitcherConfig {
   show_calendar_name?: boolean;
   live_first?: boolean;
   highlight_live?: boolean;
+  live_color?: string;
   empty_text?: string;
   channel_icons_url?: string;
   channel_icons?: Record<string, string>;
@@ -155,8 +156,22 @@ class TvCalendarSwitcherCard extends LitElement {
     }
 
     .entry.live {
-      border-color: var(--accent-color);
-      box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-color) 35%, transparent);
+      border-color: var(--tv-calendar-live-color, var(--accent-color));
+      background: color-mix(
+        in srgb,
+        var(--tv-calendar-live-color, var(--accent-color)) 8%,
+        var(--ha-card-background, var(--card-background-color, #fff))
+      );
+      box-shadow: 0 0 0 1px
+        color-mix(
+          in srgb,
+          var(--tv-calendar-live-color, var(--accent-color)) 35%,
+          transparent
+        );
+    }
+
+    .entry.live .summary {
+      color: var(--tv-calendar-live-color, var(--accent-color));
     }
 
     .entry.past {
@@ -283,7 +298,7 @@ class TvCalendarSwitcherCard extends LitElement {
     }
 
     return html`
-      <ha-card>
+      <ha-card style=${this.getCardStyle()}>
         <div class="card-content">
           <div class="header">
             <h2>${this.config.title || this.t("title_default")}</h2>
@@ -325,6 +340,12 @@ class TvCalendarSwitcherCard extends LitElement {
     }
 
     return `max-height: ${maxHeight}; overflow-y: auto; padding-inline-end: 4px;`;
+  }
+
+  private getCardStyle() {
+    const liveColor = this.config?.live_color?.trim();
+
+    return liveColor ? `--tv-calendar-live-color: ${liveColor};` : "";
   }
 
   private renderGroupedEntries() {

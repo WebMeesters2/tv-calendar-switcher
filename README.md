@@ -11,14 +11,15 @@ This first version is intentionally small:
 - keeps entries in chronological order
 - scrolls the view toward the current point in the schedule
 - dims programs that have already finished
-- highlights currently live items
+- highlights currently live item titles and outlines their entries
 - shows the source calendar for each entry
 - shows the event location only when `input_boolean.debugflag` is on
 - shows the event description in a tooltip when hovering over an entry
 - optionally shows station logos from inline mappings or a JSON file
 - can limit the visible list height and scroll inside the card
 - supports English and Dutch UI strings
-- calls an existing Home Assistant script on tap
+- calls an existing Home Assistant script on tap, including for programs that
+  have not started yet
 
 The card currently integrates with the existing script contract in `HA-scripts/TV-zap-from-calendar-event.yaml`.
 
@@ -71,6 +72,7 @@ calendars:
 script: tv_zap_from_calendar_event
 days: 1
 highlight_live: true
+live_color: "#ff9800"
 show_calendar_name: true
 channel_icons_url: /local/channel-icons.json
 max_height: 28rem
@@ -82,7 +84,12 @@ language: nl
 - entries are displayed in chronological order
 - if the same event exists in both a live calendar and a `pre` calendar, only the live-calendar entry is shown
 - `show_calendar_name` defaults to `true`
+- `live_color` sets the live title, outline, glow, and subtle background tint;
+  when omitted, the card uses the active Home Assistant `--accent-color`
 - event locations remain available for channel detection and switching, but are displayed only while `input_boolean.debugflag` is `on`
+- any valid current or future entry can be used to switch to its channel; for a
+  future entry, the selected future program title is not compared with the
+  program currently airing on that channel
 - `channel_icons_url` can point to a JSON file such as `/local/channel-icons.json`
 - `channel_icons` can be used for inline channel-to-logo mappings
 - `max_height` can be any Home Assistant/CSS length such as `28rem`, `420px`, or `50vh`; when set, the event list scrolls inside the card

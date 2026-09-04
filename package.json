@@ -1,6 +1,6 @@
 {
   "name": "tv-calendar-switcher",
-  "version": "1.0.1",
+  "version": "1.0.3",
   "type": "module",
   "description": "A Home Assistant custom Lovelace card for showing TV calendar items and triggering channel switching.",
   "license": "MIT",

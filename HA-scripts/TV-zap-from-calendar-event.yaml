@@ -1,5 +1,5 @@
 alias: TV - Zap from calendar event
-description: Zap naar kanaal uit calendar event
+description: Zap naar het kanaal uit een huidig of toekomstig calendar event
 mode: restart
 fields:
   summary:
@@ -41,19 +41,8 @@ sequence:
               program: >
                 {{ summary_text.split('|', 1)[1] | trim if '|' in summary_text
                 else '' }}
-          - choose:
-              - conditions:
-                  - condition: template
-                    value_template: "{{ is_live }}"
-                sequence:
-                  - action: script.tv_zap_naar_kanaal
-                    data:
-                      kanaal: "{{ channel }}"
-                      announce: true
-                      expected_program: "{{ program }}"
-            default:
-              - action: persistent_notification.create
-                data:
-                  title: TV programma niet live
-                  message: |
-                    "{{ summary_text }}" is nu niet live.
+          - action: script.tv_zap_naar_kanaal
+            data:
+              kanaal: "{{ channel }}"
+              announce: true
+              expected_program: "{{ program if is_live else '' }}"
